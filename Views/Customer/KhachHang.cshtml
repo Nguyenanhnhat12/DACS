@@ -1,0 +1,94 @@
+﻿@model List<DACS.Models.Customer>
+
+@{
+    ViewData["Title"] = "KhachHang";
+    var index = 1;
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success text-sm mb-3">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger text-sm mb-3">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+}
+
+<div class="bg-white rounded-lg shadow-md p-6">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-gray-800">Khách hàng</h2>
+        <div class="flex space-x-2">
+            <form asp-controller="Customer" asp-action="KhachHang" method="get" class="flex space-x-2">
+                <input type="text" name="search" placeholder="Tìm biển số..." class="border rounded px-3 py-1" value="@Context.Request.Query["search"]" />
+                <button type="submit" class="bg-blue-600 text-white px-4 py-1 rounded hover:bg-blue-700">Tìm</button>
+            </form>
+            <a asp-controller="Customer" asp-action="Add" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                + Thêm khách hàng
+            </a>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full table-auto text-sm text-left border">
+            <thead class="bg-blue-600 text-white">
+                <tr>
+                    <th class="px-4 py-2">STT</th>
+                    <th class="px-4 py-2">Tên KH</th>
+                    <th class="px-4 py-2">SĐT</th>
+                    <th class="px-4 py-2">Loại xe</th>
+                    <th class="px-4 py-2">Biển số</th>
+                    <th class="px-4 py-2">Thời hạn</th>
+                    <th class="px-4 py-2">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                @foreach (var item in Model)
+                {
+                    var daysLeft = (item.ExpiryDate - DateTime.Now).Days;
+
+                    <tr class="hover:bg-gray-100">
+                        <td class="px-4 py-2">@index</td>
+                        <td class="px-4 py-2">@item.Name</td>
+                        <td class="px-4 py-2">@item.Phone</td>
+                        <td class="px-4 py-2">@item.VehicleType</td>
+                        <td class="px-4 py-2">@item.LicensePlate</td>
+                        <td class="px-4 py-2">
+                            @if (daysLeft > 0)
+                            {
+                                <span>@daysLeft ngày còn lại</span>
+                                @if (daysLeft <= 5)
+                                {
+                                    <span class="text-red-600 font-semibold ms-1">⚠️ Cần gia hạn</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-red-600 font-semibold">Đã hết hạn</span>
+                            }
+                        </td>
+
+                        <td class="px-4 py-2 space-x-2">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="text-blue-600 hover:text-blue-800" title="Sửa">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa xe này?');" class="inline">
+                                <button type="submit" class="text-red-600 hover:text-red-800 bg-transparent border-none" title="Xóa">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                            <form asp-action="GiaHan" asp-route-id="@item.Id" method="post" class="inline">
+                                <button type="submit" class="text-green-600 hover:text-green-800 bg-transparent border-none" title="Gia hạn">
+                                    <i class="fas fa-sync-alt"></i> Gia hạn
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    index++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

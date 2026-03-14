@@ -1,0 +1,63 @@
+﻿@using DACS.Models.ViewModel
+@{
+    ViewData["Title"] = "Nhận diện biển số từ camera";
+}
+
+<h2 class="text-2xl font-bold mb-4">Nhận diện biển số</h2>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="bg-white p-6 rounded shadow">
+        <h3 class="text-xl font-bold mb-4 text-green-600">Xe Vào</h3>
+        @await Html.PartialAsync("_VehicleDetectPartial", new DetectViewModel { IsEntry = true })
+    </div>
+    <div class="bg-white p-6 rounded shadow">
+        <h3 class="text-xl font-bold mb-4 text-blue-600">Xe Ra</h3>
+        @await Html.PartialAsync("_VehicleDetectPartial", new DetectViewModel { IsEntry = false })
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function captureAndDetect(type) {
+            const video = document.getElementById(`video-${type}`);
+            const canvas = document.getElementById(`canvas-${type}`);
+            const plateSpan = document.getElementById(`plate-${type}`);
+            const slotSpan = document.getElementById(`slot-${type}`);
+            const charList = document.getElementById(`charList-${type}`);
+
+            const context = canvas.getContext("2d");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0);
+
+            const base64Image = canvas.toDataURL("image/jpeg");
+
+            fetch('/Vehicle/DetectLicenseFromCamera', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imageBase64: base64Image })
+            })
+            .then(res => res.json())
+            .then(data => {
+                plateSpan.innerText = data.plate;
+                slotSpan.innerText = data.slot;
+
+                charList.innerHTML = "";
+                if (data.characters) {
+                    data.characters.forEach(char => {
+                        const span = document.createElement("span");
+                        span.innerText = char;
+                        span.className = "bg-gray-200 px-2 py-1 rounded";
+                        charList.appendChild(span);
+                    });
+                }
+            });
+        }
+
+        ['in', 'out'].forEach(type => {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => document.getElementById(`video-${type}`).srcObject = stream)
+                .catch(err => console.error("Camera error: ", err));
+        });
+    </script>
+}

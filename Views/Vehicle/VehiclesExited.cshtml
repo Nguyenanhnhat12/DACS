@@ -1,0 +1,73 @@
+﻿@model DACS.Models.ViewModel.VehiclesExitedViewModel
+
+@{
+    ViewData["Title"] = "Xe Đã Ra Khỏi Hầm";
+}
+
+<h2 class="text-2xl font-bold mb-4">🚪 Xe Đã Ra Khỏi Hầm</h2>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Xe Máy -->
+    <div>
+        <h3 class="text-lg font-semibold mb-2">🛵 Xe Máy</h3>
+        <table class="min-w-full table-auto border">
+            <thead class="bg-blue-600 text-white">
+                <tr>
+                    <th class="px-4 py-2">Biển Số</th>
+                    <th class="px-4 py-2">Thời Gian Vào</th>
+                    <th class="px-4 py-2">Thời Gian Ra</th>
+                    <th class="px-4 py-2">Vị Trí</th>
+                    <th class="px-4 py-2">Loại Khách</th>
+                    <th class="px-4 py-2">Phí</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                @foreach (var vehicle in Model.Motorcycles)
+                {
+                    <tr class="hover:bg-gray-100">
+                        <td class="px-4 py-2">@vehicle.LicensePlate</td>
+                        <td class="px-4 py-2">@vehicle.TimeIn.ToString("g")</td>
+                        <td class="px-4 py-2">@vehicle.TimeOut.ToString("g")</td>
+                        <td class="px-4 py-2">@vehicle.ParkingPosition</td>
+                        <td class="px-4 py-2">@(vehicle.IsRegularCustomer ? "Khách quen" : "Khách vãng lai")</td>
+                        <td class="px-4 py-2">
+                            @(vehicle.IsRegularCustomer ? "Miễn phí" : $"{vehicle.Fee:N0} đ")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Ô Tô -->
+    <div>
+        <h3 class="text-lg font-semibold mb-2">🚗 Ô Tô</h3>
+        <table class="min-w-full table-auto border">
+            <thead class="bg-green-600 text-white">
+                <tr>
+                    <th class="px-4 py-2">Biển Số</th>
+                    <th class="px-4 py-2">Thời Gian Vào</th>
+                    <th class="px-4 py-2">Thời Gian Ra</th>
+                    <th class="px-4 py-2">Vị Trí</th>
+                    <th class="px-4 py-2">Loại Khách</th>
+                    <th class="px-4 py-2">Phí</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                @foreach (var vehicle in Model.Cars)
+                {
+                    <tr class="hover:bg-gray-100">
+                        <td class="px-4 py-2">@vehicle.LicensePlate</td>
+                        <td class="px-4 py-2">@vehicle.TimeIn.ToString("g")</td>
+                        <td class="px-4 py-2">@vehicle.TimeOut.ToString("g")</td>
+                        <td class="px-4 py-2">@vehicle.ParkingPosition</td>
+                        <td class="px-4 py-2">@(vehicle.IsRegularCustomer ? "Khách quen" : "Khách vãng lai")</td>
+                        <td class="px-4 py-2">
+                            @(vehicle.IsRegularCustomer ? "Miễn phí" : $"{vehicle.Fee:N0} đ")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

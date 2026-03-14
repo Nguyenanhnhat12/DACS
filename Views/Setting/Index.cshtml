@@ -1,0 +1,157 @@
+﻿@model DACS.Models.Setting
+@using DACS.Models.ViewModel
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+
+@{
+    ViewData["Title"] = "Cài đặt";
+    var userRoles = ViewBag.UserRoles as List<UserRoleViewModel>;
+
+    var currentUser = await UserManager.GetUserAsync(User);
+    var isAdmin = await UserManager.IsInRoleAsync(currentUser, "Admin");
+}
+
+<div class="container py-5">
+    <h2 class="mb-4 fw-bold text-center">⚙️ Cài Đặt Hệ Thống</h2>
+
+    <div class="d-flex justify-content-center gap-3 mb-4">
+        <button class="btn btn-outline-primary px-4 py-2" type="button" onclick="toggleFeeSettings()">
+            💰 Cài đặt phí gửi xe
+        </button>
+        <button class="btn btn-outline-dark px-4 py-2" type="button" onclick="toggleNightSettings()">
+            🌙 Cài đặt thời gian ban đêm
+        </button>
+        @if (isAdmin)
+        {
+            <button class="btn btn-outline-success px-4 py-2" type="button" onclick="toggleRoleSettings()">
+                👥 Cài đặt phân quyền
+            </button>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary px-4 py-2">
+            ⬅️ Về trang chính
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success text-center">@TempData["Success"]</div>
+    }
+    else if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger text-center">@TempData["Error"]</div>
+    }
+
+    <!-- Cài đặt phí gửi xe -->
+    <div id="feeSettingsSection" class="card shadow-sm mb-4 p-4" style="display: none; max-width: 700px; margin: auto;">
+        <form asp-action="Update" method="post">
+            <h5 class="text-primary mb-3">🚗 Cài đặt cho ô tô</h5>
+            <div class="mb-3">
+                <label>Phí gửi ban ngày (vnd)</label>
+                <input type="number" class="form-control" name="carHour" value="@Model.CarFeePerHour" required />
+            </div>
+            <div class="mb-3">
+                <label>Phí gửi theo tháng (vnd)</label>
+                <input type="number" class="form-control" name="carMonth" value="@Model.CarFeePerMonth" required />
+            </div>
+            <div class="mb-3">
+                <label>Phí gửi qua đêm (vnd)</label>
+                <input type="number" class="form-control" name="carOvernight" value="@Model.CarOvernightFee" required />
+            </div>
+
+            <h5 class="text-primary mt-4 mb-3">🛵 Cài đặt cho xe máy</h5>
+            <div class="mb-3">
+                <label>Phí gửi ban ngày (vnd)</label>
+                <input type="number" class="form-control" name="motoHour" value="@Model.MotoFeePerHour" required />
+            </div>
+            <div class="mb-3">
+                <label>Phí gửi theo tháng (vnd)</label>
+                <input type="number" class="form-control" name="motoMonth" value="@Model.MotoFeePerMonth" required />
+            </div>
+            <div class="mb-3">
+                <label>Phí gửi qua đêm (vnd)</label>
+                <input type="number" class="form-control" name="motoOvernight" value="@Model.MotoOvernightFee" required />
+            </div>
+
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-primary">💾 Cập nhật</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Cài đặt thời gian ban đêm -->
+    <div id="nightSettingsSection" class="card shadow-sm p-4" style="display: none; max-width: 600px; margin: auto;">
+        <form asp-action="UpdateNightTime" method="post">
+            <h5 class="text-dark mb-3">🌙 Cài đặt thời gian ban đêm</h5>
+            <div class="mb-3">
+                <label>Giờ bắt đầu ban đêm (HH:mm)</label>
+                <input type="time" class="form-control" name="nightStart" value="@Model.NightStart.ToString(@"hh\:mm")" required />
+            </div>
+            <div class="mb-3">
+                <label>Giờ kết thúc ban đêm (HH:mm)</label>
+                <input type="time" class="form-control" name="nightEnd" value="@Model.NightEnd.ToString(@"hh\:mm")" required />
+            </div>
+            <div class="text-center mt-3">
+                <button type="submit" class="btn btn-dark">💾 Cập nhật</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Cài đặt phân quyền -->
+    @if (isAdmin)
+    {
+        <div id="roleSettingsSection" class="card shadow-sm p-4 mb-4" style="display: none; max-width: 1000px; margin: auto;">
+            <h5 class="text-center mb-3">👥 Cài Đặt Phân Quyền Người Dùng</h5>
+            <table class="table table-bordered">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Email</th>
+                        <th>Họ tên</th>
+                        <th>Vai trò hiện tại</th>
+                        <th>Phân quyền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in userRoles)
+                    {
+                        <tr>
+                            <td>@user.UserName</td>
+                            <td>@user.FullName</td>
+                            <td>@user.CurrentRole</td>
+                            <td>
+                                <form asp-controller="Setting" asp-action="UpdateRole" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="userId" value="@user.UserId" />
+                                    <select name="role" class="form-select">
+                                        @foreach (var role in user.AllRoles)
+                                        {
+                                            <option value="@role" selected="@(role == user.CurrentRole)">@role</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-success">Lưu</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function toggleFeeSettings() {
+            const section = document.getElementById("feeSettingsSection");
+            section.style.display = section.style.display === "none" ? "block" : "none";
+        }
+
+        function toggleNightSettings() {
+            const section = document.getElementById("nightSettingsSection");
+            section.style.display = section.style.display === "none" ? "block" : "none";
+        }
+
+        function toggleRoleSettings() {
+            const section = document.getElementById("roleSettingsSection");
+            section.style.display = section.style.display === "none" ? "block" : "none";
+        }
+    </script>
+}

@@ -1,0 +1,116 @@
+﻿@model DACS.Models.Customer
+
+@{
+    ViewData["Title"] = "Thêm khách mới";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">Thêm Khách Mới</h3>
+        </div>
+        <div class="card-body">
+            <form asp-action="Add" method="post">
+                <div class="row g-3">
+
+                    <div class="col-md-12">
+                        <label class="form-label text-success fw-bold">Phí gửi theo tháng</label>
+                        <div id="feeMessage" class="alert alert-info">
+                            💰 <strong>@ViewBag.MotoFeePerMonth</strong> VND (áp dụng cho khách hàng mới)
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label">Tên khách hàng</label>
+                        <input asp-for="Name" class="form-control" placeholder="VD: Nguyễn Văn A" />
+                        <span asp-validation-for="Name" class="text-danger text-sm"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" placeholder="VD: 0901234567" />
+                        <span asp-validation-for="Phone" class="text-danger text-sm"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="LicensePlate" class="form-label">Biển số xe</label>
+                        <input asp-for="LicensePlate" class="form-control" placeholder="VD: 79A-123.45" />
+                        <span asp-validation-for="LicensePlate" class="text-danger text-sm"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="VehicleType" class="form-label">Loại xe</label>
+                        <select asp-for="VehicleType" class="form-select" asp-items="ViewBag.VehicleTypes" id="VehicleType" onchange="onVehicleTypeChange(); loadSlotsByType();">
+                            <option value="">-- Chọn loại xe --</option>
+                        </select>
+                        <span asp-validation-for="VehicleType" class="text-danger text-sm"></span>
+                    </div>
+
+                    @* Nếu có slot chọn chỗ đậu thì bật lại *@
+                    @* <div class="col-md-6">
+                        <label asp-for="ParkingSlotId" class="form-label">Chỗ đỗ xe</label>
+                        <select asp-for="ParkingSlotId" class="form-select" id="slotSelect">
+                            <option value="">-- Chọn chỗ trống --</option>
+                        </select>
+                        <span asp-validation-for="ParkingSlotId" class="text-danger text-sm"></span>
+                    </div> *@
+
+                </div>
+
+                <div class="mt-4 d-flex justify-content-between">
+                    <a asp-action="KhachHang" class="btn btn-secondary">Quay lại</a>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- ✅ Load jQuery trước -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- ✅ Nếu bạn dùng validation -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@3.2.12/dist/jquery.validate.unobtrusive.min.js"></script>
+
+    <script>
+        const feeMessage = document.getElementById("feeMessage");
+        const vehicleTypeSelect = document.getElementById("VehicleType");
+
+        const motoFee = @ViewBag.MotoFeePerMonth;
+        const carFee = @ViewBag.CarFeePerMonth;
+
+        function onVehicleTypeChange() {
+            const type = vehicleTypeSelect.value;
+            if (type === "Xe máy") {
+                feeMessage.innerHTML = `💰 <strong>${motoFee}</strong> VND (áp dụng cho khách hàng mới)`;
+            } else if (type === "Ô tô") {
+                feeMessage.innerHTML = `💰 <strong>${carFee}</strong> VND (áp dụng cho khách hàng mới)`;
+            } else {
+                feeMessage.innerHTML = "";
+            }
+        }
+
+        function loadSlotsByType() {
+            const type = document.getElementById("VehicleType").value;
+            const slotSelect = document.getElementById("slotSelect");
+            if (!type || !slotSelect) return;
+
+            fetch('@Url.Action("GetSlotsByType", "Vehicle")' + '?type=' + encodeURIComponent(type))
+                .then(res => res.json())
+                .then(data => {
+                    slotSelect.innerHTML = '<option value="">-- Chọn chỗ trống --</option>';
+                    data.forEach(slot => {
+                        const option = document.createElement("option");
+                        option.value = slot.id;
+                        option.text = slot.name;
+                        slotSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error("Lỗi khi tải slot:", error);
+                });
+        }
+    </script>
+}

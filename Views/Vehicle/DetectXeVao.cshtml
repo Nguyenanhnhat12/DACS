@@ -1,0 +1,271 @@
+﻿@* @{ *@
+@*     ViewData["Title"] = "Nhận diện xe vào từ Python Camera"; *@
+@* } *@
+
+@* <div class="container mt-4"> *@
+@*     <h3 class="mb-3">📷 Camera từ Python + Ảnh biển số tự động</h3> *@
+
+@*     <div class="row"> *@
+@*         <div class="col-md-6"> *@
+@*             <h5>Camera realtime (OpenCV Python):</h5> *@
+@*             <img id="videoStream" src="http://127.0.0.1:5000/video_feed" class="border border-dark" width="100%" onerror="this.onerror=null; this.src=''; showCamError();" /> *@
+@*         </div> *@
+@*         <div class="col-md-6"> *@
+@*             <h5>Ảnh biển số tự động cắt:</h5> *@
+@*             <img id="roiImage" src="" class="border border-success" width="100%" /> *@
+@*         </div> *@
+@*     </div> *@
+
+@*     <div class="mt-3 text-center"> *@
+@*         <button class="btn btn-primary me-2" onclick="getPlate()">📸 Gửi xử lý & lấy kết quả</button> *@
+@*         <button class="btn btn-secondary me-2" onclick="resetSystem()">🔄 Reset</button> *@
+@*         <button class="btn btn-success" onclick="submitVehicle()">🚗 Cho xe vào</button> *@
+@*     </div> *@
+
+@*     <div class="mt-4"> *@
+@*         <h5>Kết quả nhận diện:</h5> *@
+@*         <div class="mb-2"> *@
+@*             <label><strong>Biển số:</strong></label> *@
+@*             <input type="text" id="plateResult" class="form-control w-50 d-inline-block" value="-" readonly /> *@
+@*         </div> *@
+@*         <p><strong>Thời gian vào:</strong> <span id="timeResult">-</span></p> *@
+@*         <p><strong>Trạng thái:</strong> <span id="msgResult" class="fw-bold text-danger">-</span></p> *@
+@*     </div> *@
+@* </div> *@
+
+@* @section Scripts { *@
+@*     <script> *@
+@*         let isDetected = false; *@
+@*         let detectedPlate = ""; *@
+@*         let detectedImage = ""; *@
+@*         let detectedTime = null; *@
+
+@*         function getPlate() { *@
+@*             fetch('http://127.0.0.1:5000/plate_result') *@
+@*                 .then(res => res.json()) *@
+@*                 .then(data => { *@
+@*                     document.getElementById("plateResult").value = data.plate || "-"; *@
+@*                     document.getElementById("timeResult").textContent = new Date().toLocaleString(); *@
+@*                     document.getElementById("msgResult").textContent = data.message; *@
+@*                     document.getElementById("msgResult").classList.remove("text-danger", "text-success"); *@
+@*                     document.getElementById("msgResult").classList.add(data.plate ? "text-success" : "text-danger"); *@
+
+@*                     if (data.image_base64) { *@
+@*                         document.getElementById("roiImage").src = "data:image/jpeg;base64," + data.image_base64; *@
+@*                     } *@
+
+@*                     if (data.plate) { *@
+@*                         isDetected = true; *@
+@*                         detectedPlate = data.plate; *@
+@*                         detectedImage = data.image_base64; *@
+@*                         detectedTime = new Date(); *@
+@*                     } *@
+@*                 }) *@
+@*                 .catch(err => { *@
+@*                     document.getElementById("msgResult").textContent = "❌ Lỗi lấy dữ liệu từ Python: " + err.message; *@
+@*                     document.getElementById("msgResult").classList.add("text-danger"); *@
+@*                 }); *@
+@*         } *@
+
+@*         function updateROIAuto() { *@
+@*             if (isDetected) return; *@
+@*             fetch('http://127.0.0.1:5000/roi_stream') *@
+@*                 .then(res => res.json()) *@
+@*                 .then(data => { *@
+@*                     if (data.image_base64) { *@
+@*                         document.getElementById("roiImage").src = "data:image/jpeg;base64," + data.image_base64; *@
+@*                     } *@
+@*                 }); *@
+@*         } *@
+
+@*         function resetSystem() { *@
+@*             isDetected = false; *@
+@*             fetch('http://127.0.0.1:5000/reset'); *@
+@*             document.getElementById("plateResult").value = "-"; *@
+@*             document.getElementById("timeResult").textContent = "-"; *@
+@*             document.getElementById("msgResult").textContent = "🔁 Đã reset, sẵn sàng nhận xe mới"; *@
+@*             document.getElementById("msgResult").classList.remove("text-danger", "text-success"); *@
+@*             document.getElementById("msgResult").classList.add("text-warning"); *@
+@*         } *@
+
+@*         function submitVehicle() { *@
+@*             if (!isDetected || !detectedPlate || !detectedImage) { *@
+@*                 alert("❌ Chưa nhận diện được biển số hoặc dữ liệu ảnh"); *@
+@*                 return; *@
+@*             } *@
+
+@*             fetch("/Vehicle/SaveVehicleFromView", { *@
+@*                 method: "POST", *@
+@*                 headers: { "Content-Type": "application/json" }, *@
+@*                 body: JSON.stringify({ *@
+@*                     licensePlate: detectedPlate, *@
+@*                     imageBase64: detectedImage *@
+@*                 }) *@
+@*             }) *@
+@*             .then(res => res.json()) *@
+@*             .then(data => { *@
+@*                 if (data.success) { *@
+@*                     alert("✅ " + data.message); *@
+@*                     location.reload(); *@
+@*                 } else { *@
+@*                     alert("❌ " + data.message); *@
+@*                 } *@
+@*             }) *@
+@*             .catch(err => { *@
+@*                 console.error(err); *@
+@*                 alert("❌ Lỗi gửi dữ liệu lên server: " + err.message); *@
+@*             }); *@
+@*         } *@
+
+@*         function showCamError() { *@
+@*             document.getElementById("msgResult").textContent = "❌ Không thể kết nối camera (Python chưa chạy hoặc sai IP)"; *@
+@*             document.getElementById("msgResult").classList.add("text-danger"); *@
+@*         } *@
+
+@*         setInterval(updateROIAuto, 2000); *@
+@*     </script> *@
+@* } *@
+@{
+    ViewData["Title"] = "Nhận diện xe vào từ Python Camera";
+}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+<div class="container mt-4">
+    <h3 class="fw-bold text-center text-primary mb-4">📷 Camera Python + Biển số tự động</h3>
+
+    <div class="row g-4">
+        <!-- Camera realtime -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-primary">
+                <div class="card-header fw-bold text-secondary">🎥 Camera realtime (OpenCV)</div>
+                <div class="card-body">
+                    <img id="videoStream" src="http://127.0.0.1:5000/video_feed" class="img-fluid border rounded" onerror="this.onerror=null; this.src=''; showCamError();" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Ảnh cắt biển số -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-success">
+                <div class="card-header fw-bold text-success">🖼️ Ảnh biển số cắt tự động</div>
+                <div class="card-body">
+                    <img id="roiImage" src="" class="img-fluid border border-success rounded" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nút thao tác -->
+    <div class="text-center mt-4">
+        <button class="btn btn-primary me-2" onclick="getPlate()">📩 Gửi xử lý & lấy kết quả</button>
+        <button class="btn btn-secondary me-2" onclick="resetSystem()">🔄 Reset</button>
+        <button class="btn btn-success" onclick="submitVehicle()">🚗 Cho xe vào</button>
+    </div>
+
+    <!-- Kết quả -->
+    <div class="card shadow-sm mt-5">
+        <div class="card-header fw-bold">📥 Kết quả nhận diện</div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Biển số:</label>
+                <input type="text" id="plateResult" class="form-control w-50" value="-" readonly />
+            </div>
+            <p><strong>⏰ Thời gian vào:</strong> <span id="timeResult">-</span></p>
+            <p><strong>📣 Trạng thái:</strong> <span id="msgResult" class="fw-bold text-danger">-</span></p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let isDetected = false;
+        let detectedPlate = "";
+        let detectedImage = "";
+        let detectedTime = null;
+
+        function getPlate() {
+            fetch('http://127.0.0.1:5000/plate_result')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("plateResult").value = data.plate || "-";
+                    document.getElementById("timeResult").textContent = new Date().toLocaleString();
+                    document.getElementById("msgResult").textContent = data.message;
+                    document.getElementById("msgResult").classList.remove("text-danger", "text-success");
+                    document.getElementById("msgResult").classList.add(data.plate ? "text-success" : "text-danger");
+
+                    if (data.image_base64) {
+                        document.getElementById("roiImage").src = "data:image/jpeg;base64," + data.image_base64;
+                    }
+
+                    if (data.plate) {
+                        isDetected = true;
+                        detectedPlate = data.plate;
+                        detectedImage = data.image_base64;
+                        detectedTime = new Date();
+                    }
+                })
+                .catch(err => {
+                    document.getElementById("msgResult").textContent = "❌ Lỗi lấy dữ liệu từ Python: " + err.message;
+                    document.getElementById("msgResult").classList.add("text-danger");
+                });
+        }
+
+        function updateROIAuto() {
+            if (isDetected) return;
+            fetch('http://127.0.0.1:5000/roi_stream')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.image_base64) {
+                        document.getElementById("roiImage").src = "data:image/jpeg;base64," + data.image_base64;
+                    }
+                });
+        }
+
+        function resetSystem() {
+            isDetected = false;
+            fetch('http://127.0.0.1:5000/reset');
+            document.getElementById("plateResult").value = "-";
+            document.getElementById("timeResult").textContent = "-";
+            document.getElementById("msgResult").textContent = "🔁 Đã reset, sẵn sàng nhận xe mới";
+            document.getElementById("msgResult").classList.remove("text-danger", "text-success");
+            document.getElementById("msgResult").classList.add("text-warning");
+        }
+
+        function submitVehicle() {
+            if (!isDetected || !detectedPlate || !detectedImage) {
+                alert("❌ Chưa nhận diện được biển số hoặc dữ liệu ảnh");
+                return;
+            }
+
+            fetch("/Vehicle/SaveVehicleFromView", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    licensePlate: detectedPlate,
+                    imageBase64: detectedImage
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("✅ " + data.message);
+                        location.reload();
+                    } else {
+                        alert("❌ " + data.message);
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("❌ Lỗi gửi dữ liệu lên server: " + err.message);
+                });
+        }
+
+        function showCamError() {
+            document.getElementById("msgResult").textContent = "❌ Không thể kết nối camera (Python chưa chạy hoặc sai IP)";
+            document.getElementById("msgResult").classList.add("text-danger");
+        }
+
+        setInterval(updateROIAuto, 2000);
+    </script>
+}

@@ -1,0 +1,16 @@
+﻿@model DACS.Models.ViewModel.DetectViewModel
+
+<div class="mb-6">
+    <video id="video-@(Model.IsEntry ? "in" : "out")" class="w-full rounded shadow" autoplay playsinline></video>
+    <canvas id="canvas-@(Model.IsEntry ? "in" : "out")" class="hidden"></canvas>
+    <button class="mt-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            onclick="captureAndDetect('@(Model.IsEntry ? "in" : "out")')">
+        Nhận diện @(Model.IsEntry ? "xe vào" : "xe ra")
+    </button>
+
+    <div id="result-@(Model.IsEntry ? "in" : "out")" class="mt-4 text-sm text-gray-700">
+        <strong>Biển số:</strong> <span id="plate-@(Model.IsEntry ? "in" : "out")"></span><br />
+        <strong>Vị trí:</strong> <span id="slot-@(Model.IsEntry ? "in" : "out")"></span>
+        <div class="flex flex-wrap gap-2 mt-2" id="charList-@(Model.IsEntry ? "in" : "out")"></div>
+    </div>
+</div>

@@ -1,0 +1,7 @@
+# Bỏ qua thư mục build và thư viện runtime
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.framework/

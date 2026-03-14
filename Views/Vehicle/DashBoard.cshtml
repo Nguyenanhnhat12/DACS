@@ -1,0 +1,80 @@
+﻿@model DACS.Models.ViewModel.DashBoardViewModel
+@{
+    ViewData["Title"] = "DashBoard";
+}
+
+<div class="bg-white rounded shadow p-6 mb-10">
+    <div class="flex items-center gap-2 mb-4">
+        <input id="plateSearch" type="text" placeholder="Nhập biển số xe..."
+               class="form-control w-1/3 px-3 py-2 rounded border border-gray-300" />
+        <button onclick="searchPlate()" class="btn btn-primary">Tìm</button>
+        <button onclick="resetSlots()" class="btn btn-secondary">Hiện tất cả</button>
+    </div>
+
+    @foreach (var floorGroup in Model.ParkingSlots.GroupBy(s => s.Floor).OrderBy(g => g.Key))
+    {
+        <h2 class="text-2xl font-bold mb-4 text-blue-600">Tầng @floorGroup.Key</h2>
+
+        @foreach (var area in floorGroup.GroupBy(p => p.Area).OrderBy(g => g.Key))
+        {
+            var areaId = $"area_{floorGroup.Key}_{area.Key}";
+            var iconId = $"icon_{floorGroup.Key}_{area.Key}";
+
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-lg font-semibold text-gray-700">Khu @area.Key</h3>
+                </div>
+
+                <div id="@areaId" class="grid grid-cols-10 gap-2 transition-all duration-300">
+                    @foreach (var slot in area.OrderBy(s => s.SlotNumber))
+                    {
+                        var bgColor = slot.IsOccupied ? "bg-red-500" : "bg-green-500";
+                        var slotId = $"slot-{slot.Floor}-{slot.Area}-{slot.SlotNumber}";
+                        var plate = slot.Vehicle?.LicensePlate ?? ""; // an toàn null
+
+                        <button id="@slotId"
+                                class="slot-button @bgColor text-white rounded p-2 m-1"
+                                data-plate="@plate.ToUpper()">
+                            Slot @slot.SlotNumber
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function searchPlate() {
+            const input = document.getElementById("plateSearch").value.trim().toUpperCase();
+            const allSlots = document.querySelectorAll(".slot-button");
+            let found = false;
+
+            allSlots.forEach(slot => {
+                const plate = slot.getAttribute("data-plate")?.toUpperCase() || "";
+                if (plate === input) {
+                    slot.style.display = "inline-block";
+                    slot.classList.remove('bg-green-500', 'bg-red-500');
+                    slot.classList.add('bg-yellow-400');
+                    slot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    found = true;
+                } else {
+                    slot.style.display = "none";
+                }
+            });
+
+            if (!found) {
+                alert("❌ Không tìm thấy xe trong bãi!");
+            }
+        }
+
+        function resetSlots() {
+            const allSlots = document.querySelectorAll(".slot-button");
+            allSlots.forEach(slot => {
+                slot.style.display = "inline-block";
+                slot.classList.remove('bg-yellow-400');
+            });
+        }
+    </script>
+}

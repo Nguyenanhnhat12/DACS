@@ -1,0 +1,48 @@
+﻿@model DACS.Models.ViewModel.HomeViewModel
+
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Chào mừng đến với hệ thống bãi gửi xe</h1>
+</div>
+
+@* @if (Model?.ParkingSlots != null)
+{
+    <h3>Hầm B1 – Xe máy</h3>
+    <div class="row">
+        @foreach (var spot in Model.ParkingSlots.Where(g => g.Area == "B1"))
+        {
+            <div class="col-md-2">
+                <div class="card @(spot.Status == "Trống" ? "bg-danger" : "bg-success") text-white text-center">
+                    <div class="card-body">
+                        <h5>@spot.Code</h5>
+                        <p>@spot.Type</p>
+                        <small>@spot.Status</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <h3>Hầm B2 – Ô tô</h3>
+    <div class="row">
+        @foreach (var spot in Model.ParkingSlots.Where(g => g.Area == "B2"))
+        {
+            <div class="col-md-2">
+                <div class="card @(spot.Status == "Trống" ? "bg-danger" : "bg-success") text-white text-center">
+                    <div class="card-body">
+                        <h5>@spot.Code</h5>
+                        <p>@spot.Type</p>
+                        <small>@spot.Status</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="text-danger">Không có dữ liệu bãi xe.</p>
+} *@
